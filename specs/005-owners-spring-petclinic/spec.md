@@ -1,111 +1,195 @@
-# Feature Specification: Owner Management Enhancements
+**Generated-at**: 2026-12-24T07:38:22Z
+**Baseline-commit**: unknown
+# Feature Specification: Owners
 
 **Feature Branch**: `005-owners-spring-petclinic`
 
-**Created**: 2026-09-09
-
 **Status**: Draft
 
-**Input**: User description: "owners for spring-petclinic"
+**Input**: User description: "Owners for spring-petclinic"
+
+---
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Enhance Owner Telephone Validation (Priority: P1)
+### User Story 1 — Register a New Owner (Priority: P1)
 
-Implement robust validation for the owner's telephone number to ensure data integrity and user experience.
+A clinic receptionist fills in the new-owner form with the owner's first name, last name, address, city, and a 10-digit telephone number, then submits it. The system validates the data, persists the new owner record, and redirects the receptionist to that owner's detail page.
 
-**Why this priority**: The telephone number is a critical contact point for owners, and ensuring its accuracy and format is essential for effective communication and business operations. Existing business rules and requirements highlight the importance of this field.
+**Why this priority**: Owner registration is the entry point for all downstream activity (pet registration, visit scheduling). Without a persisted owner, no other workflow can proceed.
 
-**Independent Test**: Can be fully tested by attempting to create and update owner records with various valid and invalid telephone number formats and lengths, verifying that the system correctly accepts valid entries and rejects invalid ones with clear feedback.
-
-**Acceptance Scenarios**:
-
-1.  **Given** a new owner is being created, **When** a telephone number with exactly 10 digits is entered, **Then** the owner can be successfully saved.
-2.  **Given** a new owner is being created, **When** a telephone number with 15 digits is entered, **Then** the owner can be successfully saved.
-3.  **Given** a new owner is being created, **When** a telephone number with fewer than 10 digits is entered, **Then** an inline validation error message is displayed indicating the minimum length requirement, and the form submission is blocked.
-4.  **Given** a new owner is being created, **When** a telephone number with more than 15 digits is entered, **Then** an inline validation error message is displayed indicating the maximum length requirement, and the form submission is blocked.
-5.  **Given** a new owner is being created, **When** a telephone number containing non-numeric characters (e.g., letters, symbols) is entered, **Then** an inline validation error message is displayed indicating that only numeric characters are allowed, and the form submission is blocked.
-6.  **Given** an existing owner's record is being updated, **When** their telephone number is changed to a valid 10-15 digit numeric string, **Then** the owner record is successfully updated.
-7.  **Given** an existing owner's record is being updated, **When** their telephone number is changed to an invalid format (e.g., too short, contains letters), **Then** an inline validation error message is displayed, and the update is blocked.
-8.  **Given** an owner record exists with a valid telephone number, **When** the owner is searched for by telephone number, **Then** the owner record is found and displayed.
-9.  **Given** an owner record exists with a valid telephone number, **When** the owner is searched for by last name, **Then** the owner record is found and displayed, and the telephone number remains unchanged.
-
-### User Story 2 - Display Visit Count Badge on Pet List (Priority: P2)
-
-Enhance the owner details page to display the total number of visits for each pet in a clear badge.
-
-**Why this priority**: This feature provides immediate visibility into a pet's history, aiding owners and clinic staff in understanding the pet's engagement with the clinic. It improves the user experience by providing at-a-glance information.
-
-**Independent Test**: Can be tested by navigating to an owner's profile with pets that have varying numbers of visits (including zero), verifying that the correct badge count is displayed for each pet.
+**Independent Test**: Navigate to `/owners/new`, submit a valid form, and confirm the browser redirects to `/owners/{id}` showing the submitted details.
 
 **Acceptance Scenarios**:
 
-1.  **Given** an owner has multiple pets, and some pets have visits while others do not, **When** the owner's details page is viewed, **Then** each pet in the list displays a badge indicating its total visit count (e.g., "3 visit(s)", "1 visit", "No visits").
-2.  **Given** an owner has a pet with no recorded visits, **When** the owner's details page is viewed, **Then** the pet's row displays "No visits".
-3.  **Given** an owner has a pet with exactly one visit, **When** the owner's details page is viewed, **Then** the pet's row displays "1 visit".
-4.  **Given** an owner has a pet with multiple visits, **When** the owner's details page is viewed, **Then** the pet's row displays "N visit(s)" where N is the correct count.
+1. **Given** the receptionist is on the new-owner form, **When** they submit first name, last name, a non-blank address, a non-blank city, and exactly 10 digits as the telephone number, **Then** the owner is saved and the browser redirects to `/owners/{newId}`.
+2. **Given** the receptionist submits the form with a blank address, **Then** the form is re-displayed with a validation error on the address field and no record is persisted.
+3. **Given** the receptionist submits the form with a blank city, **Then** the form is re-displayed with a validation error on the city field and no record is persisted.
+4. **Given** the receptionist submits the form with a telephone number that is not exactly 10 digits (e.g., letters, fewer digits, more digits), **Then** the form is re-displayed with a validation error on the telephone field and no record is persisted.
+5. **Given** the receptionist submits the form with a blank telephone number, **Then** the form is re-displayed with a validation error on the telephone field and no record is persisted.
 
-### User Story 3 - Make Pet Type Read-Only After First Save (Priority: P3)
+---
 
-Prevent modification of a pet's type once it has been initially saved to maintain data consistency.
+### User Story 2 — Find an Existing Owner (Priority: P1)
 
-**Why this priority**: Changing a pet's type after it has been established could lead to data inconsistencies, especially if historical records are linked to the original type. This ensures the integrity of pet classification.
+A receptionist searches for owners by last name. The system returns a paginated list of matching owners. If exactly one match is found, the system redirects directly to that owner's detail page. If no match is found, the search form is re-displayed with a message indicating no owners were found.
 
-**Independent Test**: Can be tested by creating a new pet, saving it, then attempting to edit the pet and verifying that the pet type field is disabled.
+**Why this priority**: Finding an owner is required before editing their record, adding a pet, or scheduling a visit. It is the primary navigation path for all owner-related operations.
+
+**Independent Test**: Navigate to `/owners`, submit a last-name search, and verify the results list or direct redirect behaviour for single and multiple matches.
 
 **Acceptance Scenarios**:
 
-1.  **Given** a new pet is being created, **When** the "Edit Pet" form is accessed, **Then** the pet type field is editable.
-2.  **Given** a pet record has been previously saved, **When** the "Edit Pet" form is accessed, **Then** the pet type field is displayed but disabled (read-only).
-3.  **Given** a pet record has been previously saved, **When** the "Edit Pet" form is accessed, **Then** the user cannot change the value of the pet type field.
+1. **Given** the receptionist submits a last-name search that matches multiple owners, **When** the results are returned, **Then** a paginated list of matching owners is displayed at `/owners?page=1`.
+2. **Given** the receptionist submits a last-name search that matches exactly one owner, **Then** the browser redirects directly to `/owners/{id}` for that owner.
+3. **Given** the receptionist submits a last-name search that matches no owners, **Then** the search form is re-displayed with a message indicating no owners were found.
+4. **Given** the receptionist submits an empty last-name search, **Then** all owners are returned in a paginated list.
+
+---
+
+### User Story 3 — View Owner Details (Priority: P1)
+
+A receptionist views the detail page for a specific owner. The page displays the owner's personal information and the full list of their pets (ordered by name), with each pet's type, birth date, and visit history shown.
+
+**Why this priority**: The owner detail page is the hub from which pet management and visit scheduling are initiated.
+
+**Independent Test**: Navigate to `/owners/{id}` for a known owner and verify that personal details and the pet list (ordered by name) are displayed correctly.
+
+**Acceptance Scenarios**:
+
+1. **Given** a valid owner ID, **When** the receptionist navigates to `/owners/{id}`, **Then** the owner's first name, last name, address, city, and telephone are displayed.
+2. **Given** an owner with multiple pets, **When** the detail page loads, **Then** pets are listed in alphabetical order by name.
+3. **Given** an owner ID that does not exist in the database, **When** the receptionist navigates to `/owners/{id}`, **Then** the system raises an error (IllegalArgumentException) and the request does not complete normally.
+
+---
+
+### User Story 4 — Edit an Existing Owner (Priority: P2)
+
+A receptionist updates an existing owner's address, city, or telephone number. The system validates the updated data and persists the changes, then redirects to the owner's detail page.
+
+**Why this priority**: Owner contact details change over time; the clinic must be able to keep records current. This is secondary to registration and lookup but essential for data accuracy.
+
+**Independent Test**: Navigate to `/owners/{id}/edit`, submit a changed telephone number, and confirm the detail page reflects the update.
+
+**Acceptance Scenarios**:
+
+1. **Given** the receptionist is on the edit form for an existing owner, **When** they submit valid updated details, **Then** the changes are persisted and the browser redirects to `/owners/{id}`.
+2. **Given** the receptionist submits the edit form with an invalid telephone number, **Then** the form is re-displayed with a validation error and no changes are persisted.
+3. **Given** the form submission contains an owner ID in the form body that does not match the `{id}` in the URL, **Then** the submission is rejected with a field error on the ID field and no changes are persisted.
+4. **Given** the receptionist attempts to edit an owner that does not exist, **Then** the system raises an error and the request does not complete normally.
+
+---
+
+### User Story 5 — Add a Pet to an Owner (Priority: P2)
+
+A receptionist adds a new pet to an existing owner's record. The pet requires a non-blank name, a non-null pet type selected from the available reference list, and a non-null birth date. On success, the pet is associated with the owner and the owner's detail page is shown.
+
+**Why this priority**: Pet registration is required before visits can be scheduled. It depends on owner registration (P1) being complete.
+
+**Independent Test**: Navigate to `/owners/{id}/pets/new`, submit a valid pet form, and confirm the pet appears on the owner's detail page.
+
+**Acceptance Scenarios**:
+
+1. **Given** the receptionist submits a new-pet form with a non-blank name, a selected pet type, and a valid birth date, **Then** the pet is saved and associated with the owner, and the browser redirects to `/owners/{id}`.
+2. **Given** the receptionist submits a new-pet form with a blank name, **Then** the form is re-displayed with a validation error on the name field.
+3. **Given** the receptionist submits a new-pet form without selecting a pet type, **Then** the form is re-displayed with a validation error on the type field.
+4. **Given** the receptionist submits a new-pet form without a birth date, **Then** the form is re-displayed with a validation error on the birth date field.
+
+---
+
+### User Story 6 — Edit an Existing Pet (Priority: P3)
+
+A receptionist updates the name, type, or birth date of an existing pet. The system validates the changes and persists them, then redirects to the owner's detail page.
+
+**Why this priority**: Pet details may need correction after initial registration. This is lower priority than adding a pet because it does not block visit scheduling.
+
+**Independent Test**: Navigate to `/owners/{id}/pets/{petId}/edit`, submit a changed birth date, and confirm the detail page reflects the update.
+
+**Acceptance Scenarios**:
+
+1. **Given** the receptionist submits a valid edit for an existing pet, **Then** the changes are persisted and the browser redirects to `/owners/{id}`.
+2. **Given** the receptionist clears the pet name and submits, **Then** the form is re-displayed with a validation error on the name field.
+3. **Given** the receptionist clears the birth date and submits, **Then** the form is re-displayed with a validation error on the birth date field.
+
+---
+
+### User Story 7 — Schedule a Visit for a Pet (Priority: P2)
+
+A receptionist books a new veterinary visit for a specific pet. The visit form pre-populates the date with tomorrow's date. The receptionist provides a non-blank description. On success, the visit is appended to the pet's visit history and the owner's detail page is shown.
+
+**Why this priority**: Visit scheduling is a core clinic workflow. It depends on both owner and pet existing (P1/P2).
+
+**Independent Test**: Navigate to `/owners/{id}/pets/{petId}/visits/new`, submit a valid visit form, and confirm the visit appears in the pet's visit history on the owner's detail page.
+
+**Acceptance Scenarios**:
+
+1. **Given** the receptionist opens the new-visit form, **Then** the date field is pre-populated with tomorrow's date.
+2. **Given** the receptionist submits a visit with a non-blank description, **Then** the visit is saved and the browser redirects to `/owners/{id}`.
+3. **Given** the receptionist submits a visit with a blank description, **Then** the form is re-displayed with a validation error on the description field.
+4. **Given** a visit has been saved, **When** the receptionist views the owner's detail page, **Then** the visit appears in the pet's visit history and cannot be deleted.
+
+---
 
 ### Edge Cases
 
-- What happens when an owner has a very large number of pets? (Consider UI rendering and performance)
-- How does the system handle concurrent updates to the same owner's telephone number?
-- What is the expected behavior if a pet has an extremely high number of visits?
+- What happens when an owner ID in the URL does not exist in the database? The system throws `IllegalArgumentException`; the request does not complete normally (BR-006).
+- What happens when the form-submitted owner ID does not match the URL path ID on an edit? The submission is rejected with a field error on the `id` field (BR-005).
+- What happens when a receptionist attempts to set the owner or pet `id` via a form field? The `id` and `*.id` fields are disallowed from web binding and are silently ignored (BR-004).
+- What happens when a pet is added to an owner who already has that pet object in memory? The `addPet` guard (`pet.isNew()`) prevents duplicate addition of an already-persisted pet (BR-010).
+- What happens when the last-name search returns a very large result set? Results are paginated; the receptionist navigates pages rather than receiving an unbounded list.
+- What happens when a pet type reference list is empty? The new-pet form renders with no type options; submission without a type is rejected by validation (BR-008).
+- What happens when a visit date is not provided? The system defaults to tomorrow's date; the receptionist may override it (BR-012).
+
+---
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: System MUST accept only numeric characters in the telephone field for owners.
-- **FR-002**: System MUST enforce a telephone number length between 10 and 15 digits for owners.
-- **FR-003**: System SHOULD display a clear validation error message inline when the owner's telephone number constraint is violated.
-- **FR-004**: System SHOULD block form submission for owner creation/update until the telephone number is valid.
-- **FR-005**: System MUST NOT affect existing valid telephone entries in the database when new validation rules are applied.
-- **FR-006**: System MUST display a badge indicating the total number of visits for each pet on the owner details page.
-- **FR-007**: The pet type field MUST be displayed but disabled (read-only) when editing an existing pet record.
-- **FR-008**: System MUST allow modification of the pet type field when creating a new pet record.
-- **FR-009**: System MUST paginate owner search results at 5 records per page.
-- **FR-010**: System MUST navigate directly to an owner's details page if a search by last name or telephone number returns exactly one owner.
-- **FR-0011**: System MUST display a 'not found' message on the search form if a search for owners by last name or telephone number returns no results.
-- **FR-0012**: If both last name and telephone are provided in an owner search, the telephone number search MUST take precedence.
-- **FR-0013**: A telephone search that matches no owners MUST show a not-found message on the telephone field.
+- **FR-001**: The system MUST allow a receptionist to register a new owner by providing first name, last name, address, city, and telephone number via a web form at `/owners/new`.
+- **FR-002**: The system MUST reject owner registration or update when `address` is blank, `city` is blank, `telephone` is blank, or `telephone` does not consist of exactly 10 digits; the form MUST be re-displayed with field-level validation errors.
+- **FR-003**: The system MUST allow a receptionist to search for owners by last name (prefix match) and display results in a paginated list; when exactly one result is found, the system MUST redirect directly to that owner's detail page.
+- **FR-004**: The system MUST display an owner's personal details and their full list of pets (ordered alphabetically by pet name) on the owner detail page at `/owners/{id}`.
+- **FR-005**: The system MUST allow a receptionist to edit an existing owner's details via a form at `/owners/{id}/edit`; the system MUST reject the submission if the owner ID embedded in the form body does not match the `{id}` path variable.
+- **FR-006**: The system MUST prevent the `id` field and any nested `*.id` field from being set via web form binding on owner and pet forms.
+- **FR-007**: The system MUST raise an error when an operation is attempted on an owner ID that does not exist in the database.
+- **FR-008**: The system MUST allow a receptionist to add a new pet to an existing owner via a form at `/owners/{id}/pets/new`; the pet MUST have a non-blank name, a selected pet type from the reference list, and a non-null birth date.
+- **FR-009**: The system MUST allow a receptionist to edit an existing pet's name, type, or birth date via a form at `/owners/{id}/pets/{petId}/edit`; the same validation rules as pet creation apply.
+- **FR-010**: The system MUST allow a receptionist to schedule a new visit for a pet via a form at `/owners/{id}/pets/{petId}/visits/new`; the visit MUST have a non-blank description; the date field MUST default to tomorrow's date.
+- **FR-011**: The system MUST append visit records to a pet's visit history and MUST NOT permit deletion of existing visit records.
+- **FR-012**: All pet lifecycle operations (create, update, delete) MUST cascade automatically from the owning owner record.
+- **FR-013**: Owner PII fields (name, address, telephone) MUST NOT appear in application logs at INFO level or below, in unmasked error responses rendered to the browser, or in externally exposed metrics or tracing spans.
 
-### Key Entities *(include if feature involves data)*
+### Key Entities
 
-- **Owner**: Represents a pet owner, including contact information (address, city, telephone) and a list of associated pets.
-- **Pet**: Represents an animal owned by a person, including its name, birth date, type, and a history of visits.
-- **Visit**: Represents a single interaction between a pet and the clinic, including the date and a description.
-- **PetType**: Represents the classification of a pet (e.g., dog, cat).
+- **Owner**: A registered clinic customer identified by first name, last name, address, city, and a 10-digit telephone number. Owns zero or more pets. Sensitive record: name, address, and telephone are PII.
+- **Pet**: An animal belonging to exactly one owner. Identified by name, birth date, and pet type. Accumulates an ordered list of visits over time.
+- **PetType**: A named reference category for a pet (e.g., dog, cat). Required at pet registration; selected from a pre-populated reference list.
+- **Visit**: An immutable veterinary appointment record associated with exactly one pet. Has a date (defaults to tomorrow) and a non-blank description. Records are append-only.
+
+---
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: 100% of new owner records created with a telephone number will have a valid 10-15 digit numeric telephone number.
-- **SC-002**: Users will receive immediate inline feedback for invalid telephone number entries, reducing submission errors by 95%.
-- **SC-003**: The owner details page will load within 2 seconds, displaying accurate visit counts for all pets.
-- **SC-004**: The pet type field will be correctly disabled for 100% of existing pet records upon editing.
-- **SC-005**: Owner search results will be paginated correctly, displaying exactly 5 owners per page.
-- **SC-006**: Search for owners by telephone number or last name will correctly identify and display single matching records directly, or display a "not found" message for zero matches, in under 1 second.
+- **SC-001**: A receptionist can complete new-owner registration from form open to confirmation redirect without encountering an unhandled error.
+- **SC-002**: A last-name search with a single matching result redirects the receptionist directly to the owner detail page without requiring an additional selection step.
+- **SC-003**: All owner and pet form submissions with invalid data are rejected and the form is re-displayed with field-level error messages identifying each invalid field, with no partial data persisted.
+- **SC-004**: The owner detail page displays pets in alphabetical order by name on every load, regardless of the order in which pets were added.
+- **SC-005**: A new visit record appears in the pet's visit history immediately after the scheduling form is submitted successfully, and the record remains present on all subsequent views of the owner detail page.
+- **SC-006**: No owner PII (name, address, telephone) appears in application log output at INFO level or below during any owner registration, search, edit, or display operation.
+- **SC-007**: An attempt to access or modify an owner record using a non-existent owner ID results in a handled error response; the application does not enter an inconsistent state.
+
+---
 
 ## Assumptions
 
-- Users have stable internet connectivity when interacting with the application.
-- The existing database schema for owners, pets, and visits is stable and will not undergo significant changes that would impact these enhancements.
-- The primary focus is on the web interface for owner and pet management. Mobile-specific optimizations are out of scope for this iteration.
-- The "owner telephone" field is intended for a single contact number.
-- The definition of "visit" is consistent with existing data and business logic.
-- The "PetType" is a fundamental characteristic of a pet and should not be changed after initial creation to maintain data integrity.
+- The pet type reference list is pre-populated in the database; this feature does not include management of pet type records.
+- The application operates as a single-clinic system; multi-location or multi-tenant scenarios are out of scope.
+- Authentication and authorisation of the receptionist role are handled outside this feature; all described endpoints are accessible to authenticated clinic staff.
+- The H2 in-memory database is used for development and testing only; production deployments use MySQL or PostgreSQL as configured by the active Spring profile.
+- Visit records are append-only by design; no delete or edit capability for visits is in scope.
+- Owner PII handling rules (no logging at INFO or below, no unmasked display in error responses, no inclusion in metrics) apply to all code paths touching owner name, address, and telephone fields, as established by the project constitution.
+- The paginated owner search uses last-name prefix matching; exact-match-only or full-text search is not in scope.
+- The `id` field protection via `setDisallowedFields` applies to all owner and pet web forms; this is a security control, not a user-facing feature.
